@@ -51,7 +51,7 @@ const store = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
 };
 const state = {
-  prefs: Object.assign({cityId:'werribee', zoneId:'cool_temperate', scheme:'euc'}, store.get('ryders-garden-prefs', {})),
+  prefs: Object.assign({cityId:'werribee', zoneId:'cool_temperate', scheme:'explorer'}, store.get('ryders-garden-prefs', {})),
   garden: store.get('ryders-garden-log', []),
   month: new Date().getMonth() + 1,
   nowCat: 'All', searchCat: 'All', query: '',
@@ -62,6 +62,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const city = () => CITIES.find(c => c.id === state.prefs.cityId) || CITIES[0];
 const savePrefs = () => store.set('ryders-garden-prefs', state.prefs);
+if (!state.prefs.kidLook){ state.prefs.scheme = 'explorer'; state.prefs.kidLook = true; savePrefs(); }
 const saveGarden = () => store.set('ryders-garden-log', state.garden);
 
 /* ---------- planting months by zone ---------- */
@@ -406,16 +407,16 @@ $('#import-input').onchange = ev => {
 
 /* ---------- start my garden (first garden, for a beginner) ---------- */
 const STARTERS = [
-  {name:'Radish', blurb:'Fastest win in gardening. Seeds in, radishes out.', where:'Bed or a wide pot', buy:'Radish seeds', price:4, when:'~4 weeks', whenNote:'first harvest'},
-  {name:'Dwarf beans', blurb:'Big seeds, easy to plant, beans you can eat off the bush.', where:'Big pot or bed', buy:'Dwarf bean seeds', price:4, when:'~8 weeks', whenNote:'picking'},
-  {name:'Cherry tomatoes', blurb:'One seedling, one tall stake, snacks all summer.', where:'Biggest pot, full sun', buy:'Cherry tomato seedling + tall stake', price:9, when:'~9 weeks', whenNote:'first red ones'},
-  {name:'Basil', blurb:'Lives next to the tomato. Pinch the tops, smell your fingers.', where:'In with the tomato', buy:'Basil seedling', price:4, when:'~6 weeks', whenNote:'picking leaves'},
-  {name:'Sunflowers', blurb:'Taller than you by February. Measure yourself against them.', where:'Bed, along a fence', buy:'Sunflower seeds', price:4, when:'~10 weeks', whenNote:'flowers'},
-  {name:'Lettuce', blurb:'Pick the outside leaves and it keeps growing more.', where:'Shady end of the bed or a pot', buy:'Lettuce seedlings (punnet)', price:5, when:'~7 weeks', whenNote:'picking leaves'},
-  {name:'Zucchini', blurb:'Grows like a monster. One plant is plenty — check it every day.', where:'Bed only, lots of room', buy:'Zucchini seedling', price:4, when:'~8 weeks', whenNote:'picking'},
-  {name:'Cucumber', blurb:'Climbs up a trellis. Pick them small and crunchy.', where:'Bed with something to climb', buy:'Cucumber seedling + trellis', price:12, when:'~8 weeks', whenNote:'picking'},
-  {name:'Marigolds', blurb:'Orange flowers that help keep bugs away from your vegies.', where:'Pots and bed edges', buy:'Marigold seedlings (punnet)', price:5, when:'~8 weeks', whenNote:'flowers'},
-  {name:'Carrots', blurb:'Slow and sneaky — you only find out at the end. Worth the wait.', where:'Bed or a deep pot', buy:'Carrot seeds', price:4, when:'~12 weeks', whenNote:'the big reveal'}
+  {name:'Radish', pic:'🫜', bg:'#ffe3ec', blurb:'Fastest win in gardening. Seeds in, radishes out.', where:'Bed or a wide pot', buy:'Radish seeds', price:4, when:'~4 weeks', whenNote:'first harvest'},
+  {name:'Dwarf beans', pic:'🫛', bg:'#dff3d8', blurb:'Big seeds, easy to plant, beans you can eat off the bush.', where:'Big pot or bed', buy:'Dwarf bean seeds', price:4, when:'~8 weeks', whenNote:'picking'},
+  {name:'Cherry tomatoes', pic:'🍅', bg:'#ffe0d6', blurb:'One seedling, one tall stake, snacks all summer.', where:'Biggest pot, full sun', buy:'Cherry tomato seedling + tall stake', price:9, when:'~9 weeks', whenNote:'first red ones'},
+  {name:'Basil', pic:'🌿', bg:'#e2f2df', blurb:'Lives next to the tomato. Pinch the tops, smell your fingers.', where:'In with the tomato', buy:'Basil seedling', price:4, when:'~6 weeks', whenNote:'picking leaves'},
+  {name:'Sunflowers', pic:'🌻', bg:'#fff3bf', blurb:'Taller than you by February. Measure yourself against them.', where:'Bed, along a fence', buy:'Sunflower seeds', price:4, when:'~10 weeks', whenNote:'flowers'},
+  {name:'Lettuce', pic:'🥬', bg:'#e6f4d7', blurb:'Pick the outside leaves and it keeps growing more.', where:'Shady end of the bed or a pot', buy:'Lettuce seedlings (punnet)', price:5, when:'~7 weeks', whenNote:'picking leaves'},
+  {name:'Zucchini', pic:'🥒', bg:'#e6f4d7', blurb:'Grows like a monster. One plant is plenty — check it every day.', where:'Bed only, lots of room', buy:'Zucchini seedling', price:4, when:'~8 weeks', whenNote:'picking'},
+  {name:'Cucumber', pic:'🥒', bg:'#dff3e4', blurb:'Climbs up a trellis. Pick them small and crunchy.', where:'Bed with something to climb', buy:'Cucumber seedling + trellis', price:12, when:'~8 weeks', whenNote:'picking'},
+  {name:'Marigolds', pic:'🌼', bg:'#fff0d6', blurb:'Orange flowers that help keep bugs away from your vegies.', where:'Pots and bed edges', buy:'Marigold seedlings (punnet)', price:5, when:'~8 weeks', whenNote:'flowers'},
+  {name:'Carrots', pic:'🥕', bg:'#ffe8d6', blurb:'Slow and sneaky — you only find out at the end. Worth the wait.', where:'Bed or a deep pot', buy:'Carrot seeds', price:4, when:'~12 weeks', whenNote:'the big reveal'}
 ];
 const startState = Object.assign(
   {space:['pots','bed'], picked:['Radish','Dwarf beans','Cherry tomatoes','Basil','Sunflowers'], ticked:[], plantedDate:null},
@@ -495,9 +496,10 @@ function renderStart(){
   $('#starter-plants').innerHTML = STARTERS.map(s => {
     const on = startState.picked.includes(s.name);
     return '<button type="button" class="pick' + (on ? ' on' : '') + '" data-pick="' + esc(s.name) + '">'
-      + '<span class="box">' + (on ? '✓' : '') + '</span>'
+      + '<span class="pic" style="background:' + s.bg + '">' + s.pic + '</span>'
       + '<span><span class="tt">' + esc(s.name) + '</span><div class="why">' + esc(s.blurb) + ' ' + esc(s.where) + '.</div></span>'
-      + '<span class="when"><b>' + esc(s.when) + '</b>' + esc(s.whenNote) + '</span></button>';
+      + '<span class="when"><b>' + esc(s.when) + '</b>' + esc(s.whenNote) + '</span>'
+      + '<span class="box">' + (on ? '✓' : '') + '</span></button>';
   }).join('');
   $$('#starter-plants [data-pick]').forEach(b => b.onclick = () => {
     const name = b.dataset.pick;
@@ -520,6 +522,13 @@ function renderStart(){
     saveStart(); renderStart();
   });
   const left = items.filter(it => !startState.ticked.includes(it.id)).reduce((s, it) => s + it.price, 0);
+  const starCount = items.length ? Math.round(startState.ticked.filter(id => items.some(it => it.id === id)).length / items.length * 5) : 0;
+  $('#shopping-stars').innerHTML = [0,1,2,3,4].map(i => '<span class="' + (i < starCount ? 'on' : '') + '">⭐</span>').join('');
+  $('#sprout-tip').innerHTML = '<b>Sprout says:</b> ' + (
+    state.garden.length ? 'finger in the soil every morning. Dry underneath? Time for a drink.'
+    : left === 0 ? 'shopping done! Now wait for planting day — baby plants hate hot days.'
+    : startState.ticked.length ? 'good ticking. ' + items.filter(it => !startState.ticked.includes(it.id)).length + ' things left on the list.'
+    : 'pick the plants that look fun. Radishes are ready first — about 4 weeks!');
   $('#shopping-total').textContent = left === 0 ? 'All done!' : '~$' + left;
   $('#planting-day').innerHTML = '<p class="advice">' + plantingDayAdvice() + '</p>';
   $('#plant-starter-btn').textContent = startState.plantedDate ? 'Planted ' + fmtDate(new Date(startState.plantedDate + 'T00:00:00')) + ' — add more' : 'We planted them!';
@@ -551,7 +560,7 @@ function applyScheme(){
   document.body.dataset.scheme = state.prefs.scheme;
   $$('#scheme-chips button').forEach(b => b.classList.toggle('on', b.dataset.schemeBtn === state.prefs.scheme));
   document.querySelector('meta[name="theme-color"]').content =
-    state.prefs.scheme === 'night' ? '#14201a' : state.prefs.scheme === 'terra' ? '#b8542a' : '#3e7c3a';
+    state.prefs.scheme === 'night' ? '#14201a' : state.prefs.scheme === 'terra' ? '#b8542a' : state.prefs.scheme === 'explorer' ? '#8fd3ff' : '#3e7c3a';
 }
 $$('[data-scheme-btn]').forEach(b => b.onclick = () => {
   state.prefs.scheme = b.dataset.schemeBtn; savePrefs(); applyScheme();
