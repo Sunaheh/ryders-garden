@@ -172,3 +172,5 @@ body[data-scheme="explorer"] .stars{display:flex;gap:5px;font-size:26px;margin-t
 body[data-scheme="explorer"] .pic{display:grid;place-items:center;width:54px;height:54px;border-radius:17px;font-size:31px;flex:none;border:2px solid var(--line)}
 body[data-scheme="explorer"] .start-lead{font-size:17.5px}
 body[data-scheme="explorer"] .total-row{font-size:17px}
+body[data-scheme="explorer"] .schemes{display:none}
+body[data-scheme="explorer"] .sentence{max-width:78%}
