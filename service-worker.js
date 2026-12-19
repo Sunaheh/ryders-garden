@@ -1,5 +1,5 @@
-const CACHE = 'ryders-garden-v4';
-const ASSETS = ['./', 'index.html', 'styles.css?v=4', 'app.js?v=4', 'data.js?v=4',
+const CACHE = 'ryders-garden-v5';
+const ASSETS = ['./', 'index.html', 'styles.css?v=5', 'app.js?v=5', 'data.js?v=5',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
