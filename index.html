@@ -9,7 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body data-scheme="euc">
 <header class="masthead">
@@ -32,14 +32,37 @@
 </header>
 
 <nav class="tabs" aria-label="Sections">
-  <button type="button" data-tab="now" class="on">Plant now</button>
+  <button type="button" data-tab="start" class="on">Start</button>
+  <button type="button" data-tab="now">Plant</button>
   <button type="button" data-tab="search">Search</button>
   <button type="button" data-tab="mine">My garden <span class="badge" id="garden-badge" hidden>0</span></button>
   <button type="button" data-tab="settings">Settings</button>
 </nav>
 
 <main>
-  <section id="tab-now">
+  <section id="tab-start">
+    <div id="start-intro"></div>
+    <h2 class="label">1 · Your growing spots</h2>
+    <div class="chips" id="space-chips"></div>
+    <p class="muted small" id="space-note"></p>
+    <h2 class="label">2 · Pick your first plants</h2>
+    <p class="muted small">Five easy wins to start. Tap to swap any out — pick things you actually like eating.</p>
+    <div id="starter-plants"></div>
+    <h2 class="label">3 · Shopping list</h2>
+    <p class="muted small">Tick things off at the shop. Prices are rough.</p>
+    <div id="shopping-list"></div>
+    <div class="total-row"><span>Still to get</span><span id="shopping-total"></span></div>
+    <h2 class="label">4 · Planting day</h2>
+    <div id="planting-day"></div>
+    <div class="btnrow">
+      <button type="button" class="primary" id="plant-starter-btn">We planted them!</button>
+    </div>
+    <h2 class="label">Your jobs this week</h2>
+    <div id="week-jobs"></div>
+    <p class="footnote">Grown-up notes: wash hands after potting mix, hat and a drink on hot days, and check seed packets for any allergy warnings.</p>
+  </section>
+
+  <section id="tab-now" hidden>
     <h2 class="label">Weather watch · next 7 days</h2>
     <div class="wx" id="wx"><p class="muted pad">Checking the forecast…</p></div>
     <div id="wx-advice"></div>
@@ -117,7 +140,7 @@
   <span id="toast-text"></span>
 </div>
 
-<script src="data.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="data.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

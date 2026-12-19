@@ -339,8 +339,13 @@ function renderWeather(){
   }
   $('#wx-advice').innerHTML = advice.map(a => '<p class="advice">' + a + '</p>').join('');
   updateHero(days);
+  renderStart();
 }
 function updateHero(days){
+  if (!state.garden.length){
+    $('#hero-sentence').innerHTML = 'Five easy plants, one sunny spot, and a watering can. <b>Start there.</b>';
+    return;
+  }
   const m = new Date().getMonth();
   let line = SEASON_LINE[m];
   const goodNow = window.PLANTS.filter(p => zoneMonths(p, state.prefs.zoneId).includes(m + 1) && p.category === 'Vegetables').slice(0, 3);
@@ -398,10 +403,145 @@ $('#import-input').onchange = ev => {
   ev.target.value = '';
 };
 
+
+/* ---------- start my garden (first garden, for a beginner) ---------- */
+const STARTERS = [
+  {name:'Radish', blurb:'Fastest win in gardening. Seeds in, radishes out.', where:'Bed or a wide pot', buy:'Radish seeds', price:4, when:'~4 weeks', whenNote:'first harvest'},
+  {name:'Dwarf beans', blurb:'Big seeds, easy to plant, beans you can eat off the bush.', where:'Big pot or bed', buy:'Dwarf bean seeds', price:4, when:'~8 weeks', whenNote:'picking'},
+  {name:'Cherry tomatoes', blurb:'One seedling, one tall stake, snacks all summer.', where:'Biggest pot, full sun', buy:'Cherry tomato seedling + tall stake', price:9, when:'~9 weeks', whenNote:'first red ones'},
+  {name:'Basil', blurb:'Lives next to the tomato. Pinch the tops, smell your fingers.', where:'In with the tomato', buy:'Basil seedling', price:4, when:'~6 weeks', whenNote:'picking leaves'},
+  {name:'Sunflowers', blurb:'Taller than you by February. Measure yourself against them.', where:'Bed, along a fence', buy:'Sunflower seeds', price:4, when:'~10 weeks', whenNote:'flowers'},
+  {name:'Lettuce', blurb:'Pick the outside leaves and it keeps growing more.', where:'Shady end of the bed or a pot', buy:'Lettuce seedlings (punnet)', price:5, when:'~7 weeks', whenNote:'picking leaves'},
+  {name:'Zucchini', blurb:'Grows like a monster. One plant is plenty — check it every day.', where:'Bed only, lots of room', buy:'Zucchini seedling', price:4, when:'~8 weeks', whenNote:'picking'},
+  {name:'Cucumber', blurb:'Climbs up a trellis. Pick them small and crunchy.', where:'Bed with something to climb', buy:'Cucumber seedling + trellis', price:12, when:'~8 weeks', whenNote:'picking'},
+  {name:'Marigolds', blurb:'Orange flowers that help keep bugs away from your vegies.', where:'Pots and bed edges', buy:'Marigold seedlings (punnet)', price:5, when:'~8 weeks', whenNote:'flowers'},
+  {name:'Carrots', blurb:'Slow and sneaky — you only find out at the end. Worth the wait.', where:'Bed or a deep pot', buy:'Carrot seeds', price:4, when:'~12 weeks', whenNote:'the big reveal'}
+];
+const startState = Object.assign(
+  {space:['pots','bed'], picked:['Radish','Dwarf beans','Cherry tomatoes','Basil','Sunflowers'], ticked:[], plantedDate:null},
+  store.get('ryders-garden-start', {}));
+const saveStart = () => store.set('ryders-garden-start', startState);
+const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+
+function shoppingItems(){
+  const items = [];
+  if (startState.space.includes('pots')) items.push({id:'potting-mix', label:'Potting mix, big bag (50 L)', why:'For filling the pots', price:18});
+  if (startState.space.includes('bed')) items.push({id:'compost', label:'Compost or soil improver, 1 bag', why:'Mix into the garden bed before planting', price:14});
+  items.push({id:'mulch', label:'Mulch', why:'A blanket on the soil so it does not dry out', price:12});
+  STARTERS.filter(s => startState.picked.includes(s.name)).forEach(s =>
+    items.push({id:'buy-' + slug(s.name), label:s.buy, why:s.where, price:s.price}));
+  items.push({id:'watering-can', label:'Watering can', why:'Your size, not a grown-up one', price:10});
+  items.push({id:'tools', label:'Trowel + gloves', why:'Your own tools', price:15});
+  items.push({id:'labels', label:'Plant labels + pencil', why:'So you remember what is what', price:5});
+  return items;
+}
+function plantingDayAdvice(){
+  if (!state.weather) return 'Checking the weather for the best planting day…';
+  const d = state.weather.daily;
+  const days = d.time.map((t, i) => ({date:new Date(t + 'T00:00:00'), max:d.temperature_2m_max[i], rain:d.precipitation_sum[i] || 0}));
+  const heatSoon = days.slice(0, 3).some(x => x.max >= 35);
+  const good = days.findIndex((x, i) => i > 0 && x.max <= 32 && x.rain < 15 && !(heatSoon && i < 3));
+  const fmt = x => x.date.toLocaleDateString('en-AU', {weekday:'long'});
+  if (heatSoon && good > 0)
+    return 'It is going to be <b>' + Math.round(Math.max(...days.slice(0,3).map(x => x.max))) + '°</b> in the next few days — too hot for baby plants. '
+      + 'Shop first, keep seedlings in the shade with a drink of water, and plant on <b>' + fmt(days[good]) + '</b> when it cools to ' + Math.round(days[good].max) + '°.';
+  if (days[0].max <= 32)
+    return 'Good planting weather. Plant in the <b>late afternoon</b> so new plants get a cool night to settle in, then water them in well.';
+  return 'Wait for a cooler day (under about 32°) before planting, and plant in the late afternoon.';
+}
+function weekJobs(){
+  const jobs = [];
+  const planted = state.garden.length > 0;
+  if (!planted){
+    jobs.push(['Pick the sunniest spot','Watch where the sun is at lunch time. Your plants want sun most of the day, near a tap.','Spot','']);
+    jobs.push(['Do the shopping','Tick the list off at the shop.','Shop','']);
+    jobs.push(['Plant on the good day','See planting day above. Water everything in well when it goes in.','Plant','']);
+    return jobs;
+  }
+  jobs.push(['Finger test, every morning','Poke your finger into the soil. Dry underneath? Water slowly until it drips out the bottom of the pot. Damp? Leave it.','Water','']);
+  if (state.weather){
+    const d = state.weather.daily;
+    const hot = d.temperature_2m_max.findIndex(v => v >= 35);
+    const wet = (d.precipitation_sum || []).findIndex(v => v >= 10);
+    const dayName = i => i === 0 ? 'today' : i === 1 ? 'tomorrow' : new Date(d.time[i] + 'T00:00:00').toLocaleDateString('en-AU', {weekday:'long'});
+    if (hot >= 0) jobs.push(['Heat coming ' + dayName(hot) + ' (' + Math.round(d.temperature_2m_max[hot]) + '°)','Water well the evening before. Pots dry out fastest — they get first drink.','Heat','heat']);
+    if (wet >= 0) jobs.push(['Rain coming ' + dayName(wet),'Skip watering and let the sky do it. Check pots are not sitting in puddles after.','Rain','']);
+  }
+  const soonest = [...state.garden].filter(e => e.weeks < 52).sort((a,b) => harvestDate(a) - harvestDate(b))[0];
+  if (soonest) jobs.push(['First harvest: ' + soonest.name,'Expected ' + harvestDateText(soonest) + '. Keep checking — plants do not read calendars.','Harvest','']);
+  jobs.push(['Look under the leaves','Once a week, peek underneath for bugs. Found some? Squash or hose them off, or ask a grown-up.','Check','']);
+  return jobs;
+}
+function renderStart(){
+  $('#start-intro').innerHTML = '<p class="start-lead">'
+    + (state.garden.length
+      ? 'Your garden is growing. Keep up the finger test, watch the weather jobs below, and add a new plant whenever you are ready.'
+      : 'You do not need much to start. <b>Five easy plants, your pots and bed, and a watering can.</b> Here is exactly what to get.')
+    + '</p>';
+  const spaces = [['pots','Pots'],['bed','Garden bed']];
+  $('#space-chips').innerHTML = spaces.map(([id, label]) =>
+    '<button type="button" data-space="' + id + '" class="' + (startState.space.includes(id) ? 'on' : '') + '">' + label + '</button>').join('');
+  $$('#space-chips button').forEach(b => b.onclick = () => {
+    const id = b.dataset.space;
+    startState.space = startState.space.includes(id)
+      ? startState.space.filter(x => x !== id) : [...startState.space, id];
+    if (!startState.space.length) startState.space = [id];
+    saveStart(); renderStart();
+  });
+  $('#space-note').textContent = startState.space.length === 2
+    ? 'Pots for the tomato and basil, bed for the big growers. Best of both.'
+    : startState.space[0] === 'pots' ? 'Everything in pots — use the biggest ones you have for tomatoes and beans.'
+    : 'Everything in the bed — give zucchini and sunflowers the back row so they do not shade the rest.';
+  $('#starter-plants').innerHTML = STARTERS.map(s => {
+    const on = startState.picked.includes(s.name);
+    return '<button type="button" class="pick' + (on ? ' on' : '') + '" data-pick="' + esc(s.name) + '">'
+      + '<span class="box">' + (on ? '✓' : '') + '</span>'
+      + '<span><span class="tt">' + esc(s.name) + '</span><div class="why">' + esc(s.blurb) + ' ' + esc(s.where) + '.</div></span>'
+      + '<span class="when"><b>' + esc(s.when) + '</b>' + esc(s.whenNote) + '</span></button>';
+  }).join('');
+  $$('#starter-plants [data-pick]').forEach(b => b.onclick = () => {
+    const name = b.dataset.pick;
+    startState.picked = startState.picked.includes(name)
+      ? startState.picked.filter(x => x !== name) : [...startState.picked, name];
+    saveStart(); renderStart();
+  });
+  const items = shoppingItems();
+  $('#shopping-list').innerHTML = items.map(it => {
+    const done = startState.ticked.includes(it.id);
+    return '<button type="button" class="pick' + (done ? ' on' : '') + '" data-shop="' + it.id + '">'
+      + '<span class="box">' + (done ? '✓' : '') + '</span>'
+      + '<span><span class="tt">' + esc(it.label) + '</span><div class="why">' + esc(it.why) + '</div></span>'
+      + '<span class="when"><b>~$' + it.price + '</b></span></button>';
+  }).join('');
+  $$('#shopping-list [data-shop]').forEach(b => b.onclick = () => {
+    const id = b.dataset.shop;
+    startState.ticked = startState.ticked.includes(id)
+      ? startState.ticked.filter(x => x !== id) : [...startState.ticked, id];
+    saveStart(); renderStart();
+  });
+  const left = items.filter(it => !startState.ticked.includes(it.id)).reduce((s, it) => s + it.price, 0);
+  $('#shopping-total').textContent = left === 0 ? 'All done!' : '~$' + left;
+  $('#planting-day').innerHTML = '<p class="advice">' + plantingDayAdvice() + '</p>';
+  $('#plant-starter-btn').textContent = startState.plantedDate ? 'Planted ' + fmtDate(new Date(startState.plantedDate + 'T00:00:00')) + ' — add more' : 'We planted them!';
+  $('#week-jobs').innerHTML = weekJobs().map(j =>
+    '<div class="job"><span><span class="tt">' + esc(j[0]) + '</span><div class="why">' + esc(j[1]) + '</div></span>'
+    + '<span class="tag ' + j[3] + '">' + esc(j[2]) + '</span></div>').join('');
+}
+$('#plant-starter-btn').onclick = () => {
+  const names = startState.picked.filter(n => !state.garden.some(e => e.name === n));
+  names.forEach(n => {
+    const p = window.PLANTS.find(x => x.name === n);
+    if (p) state.garden.unshift({uid:uid(), name:p.name, botanical:p.botanical, weeks:p.weeks, planted:todayISO(), notes:''});
+  });
+  startState.plantedDate = todayISO();
+  saveStart(); saveGarden(); renderGarden(); renderStart(); updateHero(state.weather ? undefined : undefined);
+  toast(names.length ? 'Planted! ' + names.join(', ') + ' are in My garden.' : 'Those are already in your garden.');
+};
+
 /* ---------- wiring ---------- */
 function setTab(tab){
   $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-  ['now','search','mine','settings'].forEach(t => $('#tab-' + t).hidden = t !== tab);
+  ['start','now','search','mine','settings'].forEach(t => $('#tab-' + t).hidden = t !== tab);
   window.scrollTo({top:0});
 }
 $$('.tabs button').forEach(b => b.onclick = () => setTab(b.dataset.tab));
@@ -448,6 +588,7 @@ applyScheme();
 applyPlace();
 renderLists();
 renderGarden();
+renderStart();
 updateHero();
 loadWeather();
 
