@@ -1,7 +1,7 @@
 {
   "name": "Ryder's Garden",
   "short_name": "Ryder's Garden",
-  "description": "Australian planting guide: what to plant this month, plant search, weather watch and a garden tracker.",
+  "description": "Australian garden app for kids: identify plants, seed packets and seeds with the camera, planting guide, weather watch and garden tracker.",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
